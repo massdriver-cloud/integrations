@@ -37,7 +37,6 @@ module "massdriver_cur" {
 | Name | Type | Default | Description |
 |------|------|---------|-------------|
 | name_prefix | string | `massdriver-costs` | Prefix for the bucket, report, and IAM user names |
-| bucket_region | string | `us-west-2` | Region for the S3 bucket (the report itself is always created in us-east-1) |
 | cur_report_additional_artifacts | list(string) | `[]` | Extra CUR artifacts: `REDSHIFT`, `QUICKSIGHT`, `ATHENA` |
 | tags | map(string) | `{}` | Tags applied to created resources |
 | cost_allocation_tags | list(string) | `[]` | Massdriver tag keys to activate as cost allocation tags: `md-package`, `md-instance` (see below) |
@@ -76,6 +75,12 @@ Notes:
 - It applies going forward only. Costs from before the activation are not attributed by
   that key.
 - If you leave the list empty, the Tagging API path is used and everything still works.
+
+### Upgrading from v2
+
+`v3.0.0` removes `bucket_region`. The report definition uses the region of the bucket the
+module creates, which is the region of your `aws` provider. Remove `bucket_region` from
+your module block.
 
 ### Upgrading from v1
 
