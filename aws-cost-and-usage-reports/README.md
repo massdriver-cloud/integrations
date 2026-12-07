@@ -40,30 +40,21 @@ module "massdriver_cur" {
 | bucket_region | string | `us-west-2` | Region for the S3 bucket (the report itself is always created in us-east-1) |
 | cur_report_additional_artifacts | list(string) | `[]` | Extra CUR artifacts: `REDSHIFT`, `QUICKSIGHT`, `ATHENA` |
 | tags | map(string) | `{}` | Tags applied to created resources |
-| cost_allocation_tags | list(string) | `[]` | Massdriver tag keys to activate as cost allocation tags: `md-package`, `md-instance` (see below) |
+| cost_allocation_tags | list(string) | `[]` | Massdriver tag keys to activate as cost allocation tags. Only `md-instance` is valid (see below) |
 
 ### Cost allocation tag mode
 
 By default Massdriver attributes costs to instances by reading resource tags from the
-Resource Groups Tagging API. Each key in `cost_allocation_tags` is activated as an AWS
-cost allocation tag. AWS then adds a `resourceTags/user:<key>` column to the report, and
-Massdriver reads costs straight from it. This is more accurate: it covers deleted and
-retagged resources and line items the Tagging API can't see, and it needs no extra API calls.
-
-| Organization default tags | `cost_allocation_tags` |
-|---------------------------|------------------------|
-| Legacy | `["md-package"]` |
-| Custom | `["md-instance"]` |
-| Moving from legacy to custom | `["md-package", "md-instance"]` |
-
-When the report has any cost allocation tag column, Massdriver reads tags only from those
-columns. Costs for resources that carry only `md-instance` are not attributed until
-`md-instance` is active.
+Resource Groups Tagging API. Set `cost_allocation_tags = ["md-instance"]` to activate
+`md-instance` as an AWS cost allocation tag. AWS then adds a `resourceTags/user:md-instance`
+column to the report, and Massdriver reads costs straight from it. This is more accurate: it
+covers deleted and retagged resources and line items the Tagging API can't see, and it needs
+no extra API calls.
 
 ```hcl
 module "massdriver_cur" {
   source               = "github.com/massdriver-cloud/integrations//aws-cost-and-usage-reports?ref=v2.0.0"
-  cost_allocation_tags = ["md-package", "md-instance"]
+  cost_allocation_tags = ["md-instance"]
 }
 ```
 
@@ -71,17 +62,11 @@ Notes:
 
 - AWS rejects the activation of a key until it is in the billing data of the account. The
   key appears up to 24 hours after the first resource with that tag exists. Add
-  `md-instance` after Massdriver has deployed at least one resource with that tag.
+  `md-instance` after Massdriver has deployed at least one resource.
 - This is a billing setting and only succeeds in the AWS **management (payer) account**.
 - It applies going forward only. Costs from before the activation are not attributed by
   that key.
 - If you leave the list empty, the Tagging API path is used and everything still works.
-
-### Upgrading from v1
-
-`v2.0.0` replaces `activate_cost_allocation_tag = true` with
-`cost_allocation_tags = ["md-package"]`. The module moves the existing `md-package`
-activation in state, so `tofu apply` does not deactivate it.
 
 ## Outputs
 

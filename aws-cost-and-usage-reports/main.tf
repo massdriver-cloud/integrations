@@ -46,13 +46,13 @@ variable "bucket_region" {
 }
 
 variable "cost_allocation_tags" {
-  description = "Massdriver tag keys to activate as AWS cost allocation tags: 'md-package', 'md-instance', or both. For each active key, the Cost and Usage Report includes a 'resourceTags/user:<key>' column and Massdriver reads costs directly from it instead of calling the Resource Groups Tagging API. Organizations on the legacy default tags use 'md-package'. Organizations with custom default tags use 'md-instance'. AWS rejects the activation of a key until it is in the billing data of the account, up to 24 hours after the first resource with that tag exists. This is a billing setting that must be applied in the AWS management (payer) account. It applies going forward only. Leave empty to use the Tagging API."
+  description = "Massdriver tag keys to activate as AWS cost allocation tags. The only valid key is 'md-instance'. For each active key, the Cost and Usage Report includes a 'resourceTags/user:<key>' column and Massdriver reads costs directly from it instead of calling the Resource Groups Tagging API. AWS rejects the activation of a key until it is in the billing data of the account, up to 24 hours after the first resource with that tag exists. This is a billing setting that must be applied in the AWS management (payer) account. It applies going forward only. Leave empty to use the Tagging API."
   type        = list(string)
   default     = []
 
   validation {
-    condition     = alltrue([for tag in var.cost_allocation_tags : contains(["md-package", "md-instance"], tag)])
-    error_message = "Each entry in cost_allocation_tags must be 'md-package' or 'md-instance'."
+    condition     = alltrue([for tag in var.cost_allocation_tags : tag == "md-instance"])
+    error_message = "The only valid entry in cost_allocation_tags is 'md-instance'."
   }
 }
 
@@ -151,11 +151,6 @@ resource "aws_ce_cost_allocation_tag" "massdriver" {
 
   tag_key = each.key
   status  = "Active"
-}
-
-moved {
-  from = aws_ce_cost_allocation_tag.md_package[0]
-  to   = aws_ce_cost_allocation_tag.massdriver["md-package"]
 }
 
 # -----------------------------------------------------------------------------
