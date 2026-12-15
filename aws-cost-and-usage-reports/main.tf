@@ -39,12 +39,6 @@ variable "cur_report_additional_artifacts" {
   default     = []
 }
 
-variable "bucket_region" {
-  description = "The AWS region where the S3 bucket will be created. This must match the region where the bucket is actually located. Defaults to 'us-west-2'."
-  type        = string
-  default     = "us-west-2"
-}
-
 variable "cost_allocation_tags" {
   description = "Massdriver tag keys to activate as AWS cost allocation tags: 'md-package', 'md-instance', or both. For each active key, the Cost and Usage Report includes a 'resourceTags/user:<key>' column and Massdriver reads costs directly from it instead of calling the Resource Groups Tagging API. Organizations on the legacy default tags use 'md-package'. Organizations with custom default tags use 'md-instance'. AWS rejects the activation of a key until it is in the billing data of the account, up to 24 hours after the first resource with that tag exists. This is a billing setting that must be applied in the AWS management (payer) account. It applies going forward only. Leave empty to use the Tagging API."
   type        = list(string)
@@ -129,7 +123,7 @@ resource "aws_cur_report_definition" "massdriver" {
   additional_schema_elements = ["RESOURCES"]
   s3_bucket                  = aws_s3_bucket.cur_reports.bucket
   s3_prefix                  = "reports"
-  s3_region                  = var.bucket_region
+  s3_region                  = aws_s3_bucket.cur_reports.region
   # additional_artifacts options: "REDSHIFT", "QUICKSIGHT", "ATHENA"
   additional_artifacts = var.cur_report_additional_artifacts
 
